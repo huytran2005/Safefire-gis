@@ -1,0 +1,40 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Backend (Java / Spring Boot)
+backend/target/
+backend/build/
+backend/.gradle/
+*.jar
+*.war
+
+# Web (Node / Next.js / React)
+web/node_modules/
+web/.next/
+web/out/
+web/dist/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Mobile (Flutter / Android / iOS)
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/ios/Pods/
+
+# Local uploads & DB data
+uploads/
+postgres_data/
+*.log
