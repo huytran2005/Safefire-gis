@@ -49,6 +49,10 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
+Backend cần biến môi trường `JWT_SECRET` ngẫu nhiên ít nhất 32 byte; xem
+[hướng dẫn Auth](docs/auth_guide.md). Sau khi chạy, mở
+[API Docs (Swagger UI)](http://localhost:8080/docs) để xem và gọi thử các API.
+
 
 ### 3. Chạy script validation dữ liệu seed
 Kiểm tra toàn bộ dữ liệu đã seed (FK, unique, SRID, BCrypt, 24 tiêu chí, v.v.):

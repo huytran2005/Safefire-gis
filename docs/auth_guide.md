@@ -22,6 +22,19 @@ Flyway chạy migration `V10` tạo bảng `revoked_tokens` trên database hiệ
 
 ## API
 
+Sau khi backend chạy, mở **http://localhost:8080/docs** để xem danh sách API,
+request/response schema và gọi thử bằng **Try it out → Execute**.
+OpenAPI JSON nằm tại **http://localhost:8080/v3/api-docs**, có thể import vào Postman.
+
+Để thử API cần xác thực:
+
+1. Gọi `POST /api/v1/auth/login` bằng tài khoản demo ở migration `V6`.
+2. Copy `data.accessToken` trong response.
+3. Bấm **Authorize**, dán token (không thêm `Bearer`) rồi xác nhận.
+4. Gọi `/me` hoặc `/logout`; Swagger UI tự thêm header `Authorization: Bearer ...`.
+
+Khi refresh, dùng cặp token mới trong response và cập nhật access token ở **Authorize**.
+
 Base URL: `/api/v1/auth`. Response dùng envelope `ApiResponse` (`success`, `code`,
 `message`, `data`, `timestamp`).
 
