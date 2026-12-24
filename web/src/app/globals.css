@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  /* Font */
+  --font-sans: var(--font-inter);
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Layout / spacing tokens (rem) — bội số 0.25rem theo Swiss Minimalism (1rem = 16px) */
+  --spacing-page: 2rem;       /* 32px */
+  --spacing-gap: 1.5rem;      /* 24px */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Background & surface */
+  --color-bg: #F9FAFB;
+  --color-surface: #FFFFFF;
+  --color-border: #E5E7EB;
+
+  /* Neutral text */
+  --color-text-main: #111827;
+  --color-text-sub: #374151;
+
+  /* Role accent colors (per Figma analysis) */
+  --color-accent-admin: #6D28D9;
+  --color-accent-admin-soft: #F5F3FF;
+  --color-accent-leader: #EA580C;
+  --color-accent-leader-soft: #FFF7ED;
+  --color-accent-inspector: #2563EB;
+  --color-accent-inspector-soft: #EFF6FF;
+
+  /* Semantic status colors */
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+  --color-info: #2563EB;
+
+  /* Border radius (rem) */
+  --radius-button: 0.375rem;  /* 6px */
+  --radius-input: 0.375rem;   /* 6px */
+  --radius-badge: 0.25rem;    /* 4px */
+  --radius-card: 0.5rem;      /* 8px */
+  --radius-modal: 0.75rem;    /* 12px */
+
+  /* Control heights (rem) */
+  --height-header: 2.5rem;    /* 40px */
+  --height-sidebar-item: 2.5rem; /* 40px */
+  --height-control: 2.5rem;   /* 40px */
+  --height-auth-input: 3rem;  /* 48px */
+
+  /* Menu item states (rem / color) */
+  --menu-item-size: 3rem;     /* 48px */
+  --menu-item-height: 2.5rem; /* 40px */
+  --menu-item-radius: 0.375rem; /* 6px */
+  --menu-hover-bg: #F9FAFB;
+
+  /* Breakpoints (rem) — 1rem = 16px */
+  --breakpoint-tablet: 48rem;   /* 768px */
+  --breakpoint-desktop: 64rem;  /* 1024px */
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text-main);
+  font-family: var(--font-sans);
+}
+
+/* ============================================================
+   Responsive / Media queries
+   Breakpoints: 768px (tablet), 1024px (desktop)
+   Đơn vị: rem (tương thích cao,Scale theo cài đặt trình duyệt)
+   ============================================================ */
+
+/* Mobile (dưới 768px): Sidebar rút gọn / Drawer, Content chiếm toàn width,
+   padding trang giảm xuống 1.5rem (24px). */
+@media (max-width: 47.99875rem) {
+  body {
+    padding: 1.5rem;
+  }
+}
+
+/* Tablet (768px → 1023px): Co giãn Sidebar + Content, giữ padding 2rem. */
+@media (min-width: 48rem) and (max-width: 63.99875rem) {
+  body {
+    padding: var(--spacing-page);
+  }
+}
+
+/* Desktop (≥1024px): Layout gốc 1440px, padding 2rem, gap 1.5rem. */
+@media (min-width: 64rem) {
+  body {
+    padding: var(--spacing-page);
+  }
 }
