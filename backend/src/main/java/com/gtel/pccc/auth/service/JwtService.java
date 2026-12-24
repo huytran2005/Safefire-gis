@@ -3,140 +3,79 @@ package com.gtel.pccc.auth.service;
 import com.gtel.pccc.auth.config.JwtProperties;
 import com.gtel.pccc.common.exception.BusinessException;
 import com.gtel.pccc.common.exception.ErrorCode;
-import com.gtel.pccc.common.security.CurrentUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.Date;
-import java.util.LinkedHashSet;
-import java.util.Set;
 import java.util.UUID;
 
-/**
- * Issues and validates signed HS256 JWT Access and Refresh tokens.
- */
 @Service
 public class JwtService {
+    public enum TokenType { ACCESS, REFRESH }
 
-    private static final String CLAIM_USERNAME = "username";
-    private static final String CLAIM_ROLES = "roles";
-    private static final String CLAIM_TYPE = "type";
+    public record Token(Long userId, String tokenId, Instant expiresAt) {
+    }
 
     private final JwtProperties properties;
     private final SecretKey signingKey;
+    private final JwtParser parser;
+    private final Clock clock;
 
+    @Autowired
     public JwtService(JwtProperties properties) {
+        this(properties, Clock.systemUTC());
+    }
+
+    JwtService(JwtProperties properties, Clock clock) {
         this.properties = properties;
-        byte[] keyBytes = properties.secret().getBytes(StandardCharsets.UTF_8);
-        if (keyBytes.length < 32) {
-            throw new IllegalStateException("app.jwt.secret must be at least 32 bytes for HS256");
-        }
-        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        this.clock = clock;
+        this.signingKey = Keys.hmacShaKeyFor(properties.secret().getBytes(StandardCharsets.UTF_8));
+        this.parser = Jwts.parser().verifyWith(signingKey).requireIssuer(properties.issuer())
+                .clock(() -> Date.from(clock.instant())).build();
     }
 
-    public String generateAccessToken(CurrentUser user) {
-        return buildToken(user, JwtTokenType.ACCESS, properties.accessTokenExpirationMs());
+    public String generate(Long userId, TokenType type) {
+        long lifetime = type == TokenType.ACCESS
+                ? properties.accessTokenExpirationMs() : properties.refreshTokenExpirationMs();
+        Instant now = clock.instant();
+        return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer(properties.issuer())
+                .subject(userId.toString())
+                .claim("type", type.name())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusMillis(lifetime)))
+                .signWith(signingKey)
+                .compact();
     }
 
-    public String generateRefreshToken(CurrentUser user) {
-        return buildToken(user, JwtTokenType.REFRESH, properties.refreshTokenExpirationMs());
-    }
-
-    public long getAccessTokenExpirationSeconds() {
-        return properties.accessTokenExpirationMs() / 1000L;
-    }
-
-    public JwtClaims parseAndValidate(String token, JwtTokenType expectedType) {
+    public Token parse(String token, TokenType expectedType) {
         try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(signingKey)
-                    .requireIssuer(properties.issuer())
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-
-            String typeClaim = claims.get(CLAIM_TYPE, String.class);
-            JwtTokenType actualType = parseTokenType(typeClaim);
-            if (actualType != expectedType) {
-                throw new BusinessException(ErrorCode.TOKEN_INVALID, "Unexpected token type");
-            }
-
-            Long userId = parseUserId(claims.getSubject());
-            String username = claims.get(CLAIM_USERNAME, String.class);
-            String tokenId = claims.getId();
-            if (username == null || username.isBlank() || tokenId == null || tokenId.isBlank()) {
+            Claims claims = parser.parseSignedClaims(token).getPayload();
+            if (!expectedType.name().equals(claims.get("type", String.class))
+                    || claims.getId() == null || claims.getId().isBlank()
+                    || claims.getExpiration() == null) {
                 throw new BusinessException(ErrorCode.TOKEN_INVALID);
             }
-
-            Set<String> roles = extractRoles(claims.get(CLAIM_ROLES));
-            Instant expiresAt = claims.getExpiration().toInstant();
-
-            return new JwtClaims(userId, username, tokenId, actualType, Set.copyOf(roles), expiresAt);
+            return new Token(Long.valueOf(claims.getSubject()), claims.getId(), claims.getExpiration().toInstant());
         } catch (ExpiredJwtException ex) {
             throw new BusinessException(ErrorCode.TOKEN_EXPIRED);
-        } catch (BusinessException ex) {
-            throw ex;
         } catch (JwtException | IllegalArgumentException ex) {
             throw new BusinessException(ErrorCode.TOKEN_INVALID);
         }
     }
 
-    private String buildToken(CurrentUser user, JwtTokenType type, long expirationMs) {
-        Instant now = Instant.now();
-        Instant expiry = now.plusMillis(expirationMs);
-
-        return Jwts.builder()
-                .id(UUID.randomUUID().toString())
-                .issuer(properties.issuer())
-                .subject(String.valueOf(user.userId()))
-                .claim(CLAIM_USERNAME, user.username())
-                .claim(CLAIM_ROLES, user.roles())
-                .claim(CLAIM_TYPE, type.name())
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(expiry))
-                .signWith(signingKey)
-                .compact();
-    }
-
-    private JwtTokenType parseTokenType(String value) {
-        if (value == null) {
-            throw new BusinessException(ErrorCode.TOKEN_INVALID);
-        }
-        try {
-            return JwtTokenType.valueOf(value);
-        } catch (IllegalArgumentException ex) {
-            throw new BusinessException(ErrorCode.TOKEN_INVALID);
-        }
-    }
-
-    private Long parseUserId(String subject) {
-        if (subject == null || subject.isBlank()) {
-            throw new BusinessException(ErrorCode.TOKEN_INVALID);
-        }
-        try {
-            return Long.parseLong(subject);
-        } catch (NumberFormatException ex) {
-            throw new BusinessException(ErrorCode.TOKEN_INVALID);
-        }
-    }
-
-    private Set<String> extractRoles(Object rawRoles) {
-        Set<String> roles = new LinkedHashSet<>();
-        if (rawRoles instanceof Collection<?> collection) {
-            for (Object item : collection) {
-                if (item != null) {
-                    roles.add(item.toString());
-                }
-            }
-        }
-        return roles;
+    public long accessTokenExpirationSeconds() {
+        return properties.accessTokenExpirationMs() / 1000;
     }
 }

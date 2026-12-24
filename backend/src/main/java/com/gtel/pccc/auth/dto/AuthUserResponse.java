@@ -1,15 +1,10 @@
 package com.gtel.pccc.auth.dto;
 
-import com.gtel.pccc.common.security.CurrentUser;
-import com.gtel.pccc.common.security.PermissionGrant;
+import com.gtel.pccc.auth.entity.User;
 
-import java.util.Map;
+import java.util.List;
 import java.util.Set;
 
-/**
- * User profile and effective RBAC matrix returned on login and {@code /auth/me}
- * so Web and Mobile clients can route screens by role and permissions.
- */
 public record AuthUserResponse(
         Long id,
         String username,
@@ -17,19 +12,14 @@ public record AuthUserResponse(
         String fullName,
         Long organizationId,
         Long assignedAreaId,
-        Set<String> roles,
-        Map<String, PermissionGrant> permissions
+        Set<String> roles
 ) {
-    public static AuthUserResponse from(CurrentUser user) {
-        return new AuthUserResponse(
-                user.userId(),
-                user.username(),
-                user.email(),
-                user.fullName(),
-                user.organizationId(),
-                user.assignedAreaId(),
-                user.roles(),
-                user.permissions()
-        );
+    public AuthUserResponse {
+        roles = Set.copyOf(roles);
+    }
+
+    public static AuthUserResponse from(User user, List<String> roles) {
+        return new AuthUserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getFullName(),
+                user.getOrganizationId(), user.getAssignedAreaId(), Set.copyOf(roles));
     }
 }
