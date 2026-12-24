@@ -57,15 +57,3 @@ Mặc định access token có hạn 15 phút, refresh token 7 ngày. Có thể 
 | 403 | `ACCOUNT_LOCKED` | Tài khoản bị khóa |
 
 Các tài khoản demo chỉ dành cho development, xem migration `V6`.
-
-## Kiểm thử
-
-```bash
-cd backend
-./mvnw test
-```
-
-Test khởi động PostgreSQL tạm bằng `embedded-postgres`, không cần Docker hay
-PostgreSQL đang chạy và không đụng database development. Schema fixture chỉ gồm
-các bảng auth; migration `V10` được chạy thật. Các migration PostGIS `V1`–`V9` vẫn
-cần kiểm thử riêng trên PostgreSQL có PostGIS.
