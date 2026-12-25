@@ -119,8 +119,12 @@ export function AppShell({
 
         <ContentPanel>
           <PageHeader
-            title={activeItem?.label || headerTitle}
-            subtitle={`Quyền: ${roleConfig.label}`}
+             title={activeItem?.label || headerTitle}
+             subtitle={
+               roleConfig.role === "ADMIN"
+                ? "Quyền: Cấu hình hệ thống · Phân quyền"
+                : `Quyền: ${roleConfig.label}`
+           }
           />
           {hasTabs && activeTab && (
             <PageTabs
