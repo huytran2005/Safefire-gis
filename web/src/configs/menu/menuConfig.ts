@@ -1,4 +1,5 @@
 import type { Role } from "@/configs/menu/roles";
+import type { IconName } from "@/components/layout/icons";
 
 export interface MenuTab {
   key: string;
@@ -9,7 +10,7 @@ export interface MenuTab {
 export interface MenuItem {
   key: string;
   label: string; // tên nhóm (dùng aria-label, không hiển thị trong Sidebar icon-only)
-  icon: string;  // tên icon Lucide
+  icon: IconName; // tên icon Lucide
   route?: string; // đường dẫn mặc định của nhóm (nếu không có con)
   children?: MenuTab[]; // các màn hình con, hiển thị dưới dạng Tab
 }

@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Icon } from "@/components/layout/icons";
+import { Icon, type IconName } from "@/components/layout/icons";
 
 export interface SidebarItemProps {
   className?: string;
   label: string;
-  icon: string;
+  icon: IconName;
   active: boolean;
   onClick: () => void;
   disabled?: boolean;
@@ -51,7 +51,7 @@ export const SidebarItem = React.forwardRef<HTMLDivElement, SidebarItemProps>(
         {...props}
       >
         <Icon
-          name={icon as string}
+          name={icon}
           className={cn(
             "h-5 w-5 transition-colors",
             isActive ? "text-white" : `text-[#374151] hover:text-[#111827]`
