@@ -158,17 +158,133 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  static const List<({IconData icon, String label, bool isCurrent})>
+  _menuItems = [
+    (icon: Icons.map_outlined, label: 'Bản đồ', isCurrent: false),
+    (icon: Icons.apartment_outlined, label: 'Cơ sở', isCurrent: false),
+    (icon: Icons.calendar_today_outlined, label: 'Lịch', isCurrent: false),
+    (icon: Icons.warning_amber_outlined, label: 'Vi phạm', isCurrent: false),
+    (icon: Icons.person_outline, label: 'Hồ sơ', isCurrent: true),
+  ];
+
+  Widget _buildDrawer(BuildContext context) {
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8FAFC),
+                border: Border(bottom: BorderSide(color: _borderColor)),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: const Color(0xFFEFF6FF),
+                    child: Text(
+                      _initials,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _blue,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fullName,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: _textColor,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$roleLabel · $staffCode',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: _mutedColor,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // TODO(MOB-16): HARDCODE - Gắn điều hướng sang các màn hình khác khi hoàn thiện.
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                children: [
+                  for (final item in _menuItems)
+                    ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      selected: item.isCurrent,
+                      selectedTileColor: const Color(0xFFEFF6FF),
+                      leading: Icon(
+                        item.icon,
+                        color: item.isCurrent ? _blue : _mutedColor,
+                      ),
+                      title: Text(
+                        item.label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight:
+                              item.isCurrent ? FontWeight.w600 : FontWeight.w500,
+                          color: item.isCurrent ? _blue : _textColor,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        if (item.isCurrent) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Chức năng "${item.label}" đang được phát triển.',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
+      drawer: _buildDrawer(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: _textColor),
-          onPressed: () => Navigator.of(context).maybePop(),
+        leading: Builder(
+          builder: (scaffoldContext) => IconButton(
+            icon: const Icon(Icons.menu, color: _textColor),
+            tooltip: 'Menu',
+            onPressed: () => Scaffold.of(scaffoldContext).openDrawer(),
+          ),
         ),
         title: const Text(
           'Hồ sơ & Bảo mật',
@@ -356,22 +472,6 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-      // TODO(MOB-16): HARDCODE - BottomNavigationBar tĩnh, gắn onTap điều hướng khi hoàn thiện các màn khác.
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: 4,
-        selectedItemColor: _blue,
-        unselectedItemColor: _mutedColor,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.map_outlined), label: 'Bản đồ'),
-          BottomNavigationBarItem(icon: Icon(Icons.apartment_outlined), label: 'Cơ sở'),
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_today_outlined), label: 'Lịch'),
-          BottomNavigationBarItem(icon: Icon(Icons.warning_amber_outlined), label: 'Vi phạm'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Hồ sơ'),
-        ],
       ),
     );
   }
