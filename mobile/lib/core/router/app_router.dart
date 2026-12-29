@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../permissions/app_permissions.dart';
 
 /// Khung điều hướng trung tâm của ứng dụng.
 /// Khi thêm màn hình mới, khai báo hằng số route và bổ sung nhánh trong [onGenerateRoute].
@@ -24,7 +26,14 @@ abstract final class AppRouter {
                 if (!isDemoUser || password != 'admin123@') {
                   throw Exception('Invalid credentials');
                 }
-                WidgetsBinding.instance.addPostFrameCallback((_) {
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
+                  try {
+                    await AppPermissions.requestCameraAndLocation();
+                  } on MissingPluginException {
+                    // Bỏ qua trên nền tảng không hỗ trợ plugin (vd: desktop/test).
+                  } on UnimplementedError {
+                    // Bỏ qua trên nền tảng chưa implement permission_handler.
+                  }
                   if (context.mounted) {
                     Navigator.of(context).pushReplacementNamed(profile);
                   }
