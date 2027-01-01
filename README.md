@@ -10,11 +10,10 @@ Hệ thống quản lý công tác Phòng cháy chữa cháy (PCCC) & Bản đ�
 ---
 
 ## Quy ước nhánh (Git Flow)
-- `main`: Nhánh production ổn định, chỉ merge từ `develop` hoặc `hotfix/*`.
-- `develop`: Nhánh tích hợp chính cho các tính năng đang phát triển.
-- `feature/<tên-tính-năng>`: Nhánh phát triển tính năng mới (tách từ `develop`).
-- `fix/<tên-lỗi>`: Nhánh sửa lỗi (tách từ `develop`).
-- `chore/<tên-công-việc>`: Nhánh cấu hình, tài liệu, refactor.
+- `main`: Nhánh tích hợp chính, chỉ merge thông qua Pull Request từ các nhánh công việc.
+- `feature/<tên-tính-năng>`: Nhánh phát triển tính năng mới (tách từ `main`).
+- `fix/<tên-lỗi>`: Nhánh sửa lỗi (tách từ `main`).
+- `chore/<tên-công-việc>`: Nhánh cấu hình, tài liệu, refactor (tách từ `main`).
 
 Quy ước commit theo **Conventional Commits**: `feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`.
 
