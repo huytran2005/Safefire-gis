@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { AlertCircle, Check, Eye, Info, X } from "lucide-react";
-import { MOCK_FACILITIES } from "@/mocks/facilities.mock";
+import { MOCK_ADMINISTRATIVE_UNITS, MOCK_FACILITIES, MOCK_FACILITY_TYPES, MOCK_ORGANIZATIONS } from "@/mocks/facilities.mock";
 import type {
   Facility,
   FacilityFilter,
+  FacilityFormValues,
   FacilityViewRole,
   SafetyStatus,
 } from "@/types/facility";
@@ -13,6 +14,9 @@ import FacilityDetailModal from "./FacilityDetailModal";
 import FacilityFilterBar from "./FacilityFilterBar";
 import FacilityStatsCards from "./FacilityStatsCards";
 import FacilityTable from "./FacilityTable";
+import FacilityFormModal from "./FacilityFormModal";
+import DeleteFacilityDialog from "./FacilityDialogDelete";
+import FacilityImportModal from "./FacilityImportModal";
 
 export interface FacilityManagementProps {
   role: FacilityViewRole;
@@ -33,17 +37,72 @@ const INITIAL_FILTER: FacilityFilter = {
   needsLegalUpdateOnly: false,
 };
 
+function toFacility(
+  values: FacilityFormValues,
+  id: number,
+  currentFacilities: Facility[],
+  previous?: Facility
+): Facility {
+  const facilityTypeId = Number(values.facilityTypeId);
+  const administrativeUnitId = Number(values.administrativeUnitId);
+  const parentFacilityId = values.parentFacilityId ?? null;
+  const organizationId = values.organizationId ?? null;
+  const facilityType = MOCK_FACILITY_TYPES.find((item) => item.id === facilityTypeId);
+  const administrativeUnit = MOCK_ADMINISTRATIVE_UNITS.find((item) => item.id === administrativeUnitId);
+  const organization = MOCK_ORGANIZATIONS.find((item) => item.id === organizationId);
+  const parentFacility = currentFacilities.find((item) => item.id === parentFacilityId);
+
+  const contacts = values.contacts.map((contact, index) => ({
+    ...contact,
+    id: contact.id ?? id * 1000 + index,
+  }));
+  if (contacts.length > 0 && !contacts.some((contact) => contact.isPrimary)) {
+    contacts[0] = { ...contacts[0], isPrimary: true };
+  }
+
+  return {
+    id,
+    facilityCode: values.facilityCode.trim(),
+    name: values.name.trim(),
+    taxCode: values.taxCode?.trim() || undefined,
+    economicType: values.economicType?.trim() || undefined,
+    facilityTypeId,
+    facilityTypeName: facilityType?.name ?? previous?.facilityTypeName ?? "Chưa phân loại",
+    parentFacilityId,
+    parentFacilityName: parentFacility?.name ?? null,
+    administrativeUnitId,
+    administrativeUnitName: administrativeUnit?.name ?? previous?.administrativeUnitName ?? "Chưa xác định",
+    organizationId,
+    organizationName: organization?.name ?? null,
+    address: values.address.trim(),
+    areaOrVolume: values.areaOrVolume ?? null,
+    appendixCategory: values.appendixCategory || null,
+    inspectionCycleMonths: values.inspectionCycleMonths ?? null,
+    lastInspectedAt: values.lastInspectedAt || null,
+    nextInspectionDueDate: values.nextInspectionDueDate || null,
+    latitude: values.latitude ?? null,
+    longitude: values.longitude ?? null,
+    safetyStatus: values.safetyStatus,
+    needsLegalUpdate: values.needsLegalUpdate,
+    contacts,
+    createdAt: previous?.createdAt ?? new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export default function FacilityManagement({ role }: FacilityManagementProps) {
   const canManage = role !== "LEADER";
-  const [facilities] = useState<Facility[]>(MOCK_FACILITIES);
+  const [facilities, setFacilities] = useState<Facility[]>(MOCK_FACILITIES);
   const [filter, setFilter] = useState<FacilityFilter>(INITIAL_FILTER);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedFacility, setSelectedFacility] = useState<Facility | null>(
-    null
-  );
+  const [selectedFacility, setSelectedFacility] = useState<Facility | null>(null);
+  const [editingFacility, setEditingFacility] = useState<Facility | null>(null);
+  const [deletingFacility, setDeletingFacility] = useState<Facility | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
   const stats = useMemo(() => {
@@ -114,10 +173,7 @@ export default function FacilityManagement({ role }: FacilityManagementProps) {
     });
   }, [facilities, filter]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredFacilities.length / pageSize)
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredFacilities.length / pageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
 
   const paginatedFacilities = useMemo(() => {
@@ -151,36 +207,84 @@ export default function FacilityManagement({ role }: FacilityManagementProps) {
   };
 
   const handleOpenCreate = () => {
-    setNotice({
-      type: "info",
-      title: "Thêm cơ sở PCCC",
-      message: "Biểu mẫu thêm mới hồ sơ cơ sở PCCC đang được tích hợp.",
-    });
+    setNotice(null);
+    setEditingFacility(null);
+    setIsFormOpen(true);
   };
 
   const handleOpenEdit = (facility: Facility) => {
     setSelectedFacility(null);
-    setNotice({
-      type: "info",
-      title: "Chỉnh sửa cơ sở PCCC",
-      message: `Biểu mẫu cập nhật thông tin cho "${facility.name}" (${facility.facilityCode}) đang được tích hợp.`,
-    });
+    setNotice(null);
+    setEditingFacility(facility);
+    setIsFormOpen(true);
+  };
+
+  const handleCreateOrUpdate = (values: FacilityFormValues) => {
+    if (editingFacility) {
+      setFacilities((current) =>
+        current.map((facility) =>
+          facility.id === editingFacility.id
+            ? toFacility(values, editingFacility.id, current, editingFacility)
+            : facility
+        )
+      );
+      setNotice({
+        type: "success",
+        title: "Cập nhật cơ sở thành công",
+        message: `Thông tin cơ sở "${values.name}" đã được cập nhật.`,
+      });
+    } else {
+      setFacilities((current) => {
+        const nextId = current.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
+        return [toFacility(values, nextId, current), ...current];
+      });
+      setPage(1);
+      setNotice({
+        type: "success",
+        title: "Thêm cơ sở thành công",
+        message: `Cơ sở "${values.name}" đã được thêm vào danh bạ.`,
+      });
+    }
+    setEditingFacility(null);
+    setIsFormOpen(false);
   };
 
   const handleOpenDelete = (facility: Facility) => {
+    setNotice(null);
+    setDeletingFacility(facility);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (!deletingFacility) return;
+    const deletedName = deletingFacility.name;
+    setFacilities((current) => current.filter((facility) => facility.id !== deletingFacility.id));
+    setDeletingFacility(null);
     setNotice({
-      type: "info",
-      title: "Xóa cơ sở PCCC",
-      message: `Hộp thoại xác nhận xóa "${facility.name}" (${facility.facilityCode}) đang được tích hợp.`,
+      type: "success",
+      title: "Xóa cơ sở thành công",
+      message: `Cơ sở "${deletedName}" đã được xóa khỏi danh bạ.`,
+    });
+    setPage((currentPage) => Math.min(currentPage, Math.max(1, Math.ceil((filteredFacilities.length - 1) / pageSize))));
+  };
+
+  const handleImportValidRows = (rows: FacilityFormValues[]) => {
+    if (rows.length === 0) return;
+    setFacilities((current) => {
+      let nextId = current.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
+      const imported = rows.map((row) => toFacility(row, nextId++, current));
+      return [...imported, ...current];
+    });
+    setPage(1);
+    setNotice({
+      type: "success",
+      title: "Import cơ sở thành công",
+      message: `Đã thêm ${rows.length} cơ sở hợp lệ từ file Excel vào danh bạ.`,
     });
   };
 
-  const handleOpenImport = () => {
-    setNotice({
-      type: "info",
-      title: "Import danh bạ từ Excel",
-      message: "Tính năng tải lên và xem trước tệp Excel đang được tích hợp.",
-    });
+  const handleCloseForm = () => {
+    setIsFormOpen(false);
+    setEditingFacility(null);
   };
 
   return (
@@ -203,6 +307,7 @@ export default function FacilityManagement({ role }: FacilityManagementProps) {
 
       {notice && (
         <div
+          role="status"
           className={`flex items-start gap-3 rounded-lg border p-3 ${
             notice.type === "success"
               ? "border-[#A7F3D0] bg-[#ECFDF5]"
@@ -248,7 +353,7 @@ export default function FacilityManagement({ role }: FacilityManagementProps) {
         onChange={handleFilterChange}
         onReset={handleResetFilter}
         onOpenCreate={handleOpenCreate}
-        onOpenImport={handleOpenImport}
+        onOpenImport={() => { setNotice(null); setIsImportOpen(true); }}
         canManage={canManage}
       />
 
@@ -275,6 +380,31 @@ export default function FacilityManagement({ role }: FacilityManagementProps) {
         onClose={() => setSelectedFacility(null)}
         onEdit={handleOpenEdit}
       />
+
+      {canManage && (
+        <>
+          <FacilityFormModal
+            isOpen={isFormOpen}
+            mode={editingFacility ? "edit" : "create"}
+            initialData={editingFacility}
+            existingFacilities={facilities}
+            onClose={handleCloseForm}
+            onSubmit={handleCreateOrUpdate}
+          />
+          <DeleteFacilityDialog
+            facility={deletingFacility}
+            isOpen={deletingFacility !== null}
+            onCancel={() => setDeletingFacility(null)}
+            onConfirm={handleDeleteConfirm}
+          />
+          <FacilityImportModal
+            isOpen={isImportOpen}
+            existingFacilities={facilities}
+            onClose={() => setIsImportOpen(false)}
+            onImport={handleImportValidRows}
+          />
+        </>
+      )}
     </div>
   );
 }
